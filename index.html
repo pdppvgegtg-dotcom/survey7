@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>投票</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: #f4f5f7;
+      color: #111827;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .loading-box {
+      width: 100%;
+      max-width: 360px;
+      border-radius: 20px;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      padding: 24px;
+      background: #ffffff;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      border: 4px solid #e5e7eb;
+      border-top-color: #06c755;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .loading-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .loading-text {
+      color: #6b7280;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 14px;
+    }
+
+    .header {
+      text-align: center;
+      padding: 12px 4px 14px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .description {
+      margin: 8px 0 0;
+      font-size: 13px;
+      color: #6b7280;
+      line-height: 1.5;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+    }
+
+    .card-title {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .input {
+      width: 100%;
+      flex: 1;
+      border: 1px solid #d1d5db;
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 16px;
+      outline: none;
+      background: #ffffff;
+    }
+
+    .input:focus {
+      border-color: #06c755;
+      box-shadow: 0 0 0 3px rgba(6, 199, 85, 0.14);
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    button:disabled {
+      background: #d1d5db !important;
+      color: #6b7280 !important;
+      cursor: not-allowed;
+    }
+
+    .button-dark {
+      background: #111827;
+      color: #ffffff;
+    }
+
+    .button-green {
+      width: 100%;
+      margin-top: 10px;
+      background: #06c755;
+      color: #ffffff;
+    }
+
+    .button-delete {
+      background: #fee2e2;
+      color: #b91c1c;
+      padding: 8px 10px;
+      font-size: 12px;
+      border-radius: 999px;
+    }
+
+    .button-reset {
+      width: 100%;
+      background: #ef4444;
+      color: #ffffff;
+      margin-top: 6px;
+    }
+
+    .button-reset-confirm {
+      width: 100%;
+      background: #b91c1c;
+      color: #ffffff;
+      margin-top: 8px;
+    }
+
+    .empty {
+      background: #f9fafb;
+      color: #6b7280;
+      border-radius: 14px;
+      padding: 15px;
+      font-size: 14px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    .message {
+      margin-top: 10px;
+      border-radius: 12px;
+      padding: 10px;
+      background: #ecfdf5;
+      color: #047857;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .error {
+      margin-top: 10px;
+      border-radius: 12px;
+      padding: 10px;
+      background: #fef2f2;
+      color: #991b1b;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .option-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .option-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid #e5e7eb;
+      border-radius: 15px;
+      background: #f9fafb;
+      padding: 12px;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 700;
+      min-width: 0;
+    }
+
+    .option.checked {
+      background: #ecfdf5;
+      border-color: #86efac;
+      color: #047857;
+    }
+
+    .option input {
+      width: 18px;
+      height: 18px;
+      accent-color: #06c755;
+      flex: 0 0 auto;
+    }
+
+    .option span {
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
+
+    .total {
+      text-align: center;
+      color: #374151;
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .result-item {
+      margin-bottom: 12px;
+    }
+
+    .result-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .result-name {
+      overflow-wrap: anywhere;
+    }
+
+    .bar-bg {
+      width: 100%;
+      height: 24px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar {
+      height: 100%;
+      min-width: 30px;
+      background: #06c755;
+      color: #ffffff;
+      line-height: 24px;
+      text-align: right;
+      padding-right: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      transition: width 0.25s ease;
+    }
+
+    .reset-note {
+      color: #991b1b;
+      font-size: 12px;
+      line-height: 1.6;
+      margin: 0 0 10px;
+      text-align: center;
+    }
+
+    .footer-note {
+      color: #6b7280;
+      font-size: 12px;
+      line-height: 1.5;
+      text-align: center;
+      padding: 4px 6px 16px;
+    }
+
+    @media (max-width: 360px) {
+      .app {
+        padding: 10px;
+      }
+
+      .title {
+        font-size: 20px;
+      }
+
+      .row {
+        flex-direction: column;
+      }
+
+      .row button {
+        width: 100%;
+      }
+
+      .option-row {
+        grid-template-columns: 1fr;
+      }
+
+      .button-delete {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="loadingScreen" class="loading-screen">
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <div class="loading-title">読み込み中</div>
+      <div class="loading-text">
+        投票結果を正常に表示できるまでお待ちください。
+      </div>
+    </div>
+  </div>
+
+  <main id="appMain" class="app hidden">
+    <header class="header">
+      <h1 class="title">投票</h1>
+      <p class="description">
+        選択肢を追加して、複数投票できます。<br />
+        投票結果は全員に表示されます。
+      </p>
+    </header>
+
+    <section class="card">
+      <h2 class="card-title">選択肢を追加</h2>
+      <div class="row">
+        <input
+          id="optionInput"
+          class="input"
+          type="text"
+          maxlength="40"
+          placeholder="選択肢を入力"
+        />
+        <button id="addButton" class="button-dark">追加</button>
+      </div>
+      <div id="addMessage"></div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">投票する</h2>
+      <div id="optionArea">
+        <div class="empty">選択肢はまだありません。</div>
+      </div>
+      <button id="voteButton" class="button-green">投票を更新する</button>
+      <div id="voteMessage"></div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">投票結果</h2>
+      <div id="resultArea">
+        <div class="empty">読み込み中です。</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">すべての回答をリセット</h2>
+      <p class="reset-note">
+        すべての選択肢と回答が削除されます。
+      </p>
+      <button id="resetButton" class="button-reset">
+        すべての回答をリセット
+      </button>
+      <button id="confirmResetButton" class="button-reset-confirm hidden">
+        本当に削除しますか
+      </button>
+      <div id="resetMessage"></div>
+    </section>
+
+    <p class="footer-note">
+      GitHubアカウントは不要です。Firebase匿名ログインで動作します。
+    </p>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+    import {
+      getAuth,
+      signInAnonymously,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    import {
+      getFirestore,
+      collection,
+      doc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      increment,
+      onSnapshot,
+      getDocs,
+      writeBatch,
+      serverTimestamp,
+      Timestamp,
+      runTransaction
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC_xmMzFME4NW_ASb1T8Jwz_04MnHuUe1A",
+      authDomain: "project-2328927185081125791.firebaseapp.com",
+      databaseURL: "https://project-2328927185081125791-default-rtdb.firebaseio.com",
+      projectId: "project-2328927185081125791",
+      storageBucket: "project-2328927185081125791.firebasestorage.app",
+      messagingSenderId: "48581458583",
+      appId: "1:48581458583:web:a1e7ec80db369d2f0007d2",
+      measurementId: "G-GHX7FFW8QZ"
+    };
+
+    const firebaseApp = initializeApp(firebaseConfig);
+    const auth = getAuth(firebaseApp);
+    const db = getFirestore(firebaseApp);
+
+    const pollId = "line-style-first-vote-two-days-reset";
+    const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
+
+    const pollRef = doc(db, "polls", pollId);
+
+    const loadingScreen = document.getElementById("loadingScreen");
+    const appMain = document.getElementById("appMain");
+
+    const optionInput = document.getElementById("optionInput");
+    const addButton = document.getElementById("addButton");
+    const voteButton = document.getElementById("voteButton");
+    const resetButton = document.getElementById("resetButton");
+    const confirmResetButton = document.getElementById("confirmResetButton");
+
+    const addMessage = document.getElementById("addMessage");
+    const voteMessage = document.getElementById("voteMessage");
+    const resetMessage = document.getElementById("resetMessage");
+
+    const optionArea = document.getElementById("optionArea");
+    const resultArea = document.getElementById("resultArea");
+
+    let currentUser = null;
+    let pollData = null;
+    let currentRoundId = null;
+
+    let options = [];
+    let myVotedOptionIds = new Set();
+
+    let unsubscribeOptions = null;
+    let myVoteUnsubscribers = [];
+    let resetCheckTimer = null;
+    let resetting = false;
+
+    let pollLoaded = false;
+    let optionsLoaded = false;
+    let myVotesLoaded = false;
+
+    function showAppIfReady() {
+      if (pollLoaded && optionsLoaded && myVotesLoaded) {
+        loadingScreen.classList.add("hidden");
+        appMain.classList.remove("hidden");
+      }
+    }
+
+    async function start() {
+      try {
+        await signInAnonymously(auth);
+      } catch (error) {
+        console.error(error);
+        loadingScreen.classList.add("hidden");
+        appMain.classList.remove("hidden");
+        showError(addMessage, "Firebaseの匿名ログイン設定を確認してください。");
+      }
+    }
+
+    onAuthStateChanged(auth, async user => {
+      if (!user) return;
+
+      currentUser = user;
+
+      await initializeOrOpenPoll();
+      watchPoll();
+
+      if (resetCheckTimer) {
+        clearInterval(resetCheckTimer);
+      }
+
+      resetCheckTimer = setInterval(async () => {
+        await resetIfNeeded();
+      }, 60 * 1000);
+    });
+
+    async function initializeOrOpenPoll() {
+      const firstRoundId = createRoundId();
+
+      await runTransaction(db, async transaction => {
+        const pollSnap = await transaction.get(pollRef);
+
+        if (!pollSnap.exists()) {
+          transaction.set(pollRef, {
+            title: "投票",
+            currentRoundId: firstRoundId,
+            firstVotedAt: null,
+            resetAt: null,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+          return;
+        }
+
+        const data = pollSnap.data();
+
+        if (!data.currentRoundId) {
+          transaction.update(pollRef, {
+            currentRoundId: firstRoundId,
+            firstVotedAt: null,
+            resetAt: null,
+            updatedAt: serverTimestamp()
+          });
+        }
+      });
+    }
+
+    function watchPoll() {
+      onSnapshot(pollRef, async snapshot => {
+        if (!snapshot.exists()) return;
+
+        pollData = snapshot.data();
+        pollLoaded = true;
+
+        if (isExpired()) {
+          await resetAllAndRestartTimer(false);
+          return;
+        }
+
+        if (pollData.currentRoundId && pollData.currentRoundId !== currentRoundId) {
+          currentRoundId = pollData.currentRoundId;
+          subscribeRoundData();
+        }
+      }, error => {
+        console.error(error);
+        loadingScreen.classList.add("hidden");
+        appMain.classList.remove("hidden");
+        showError(addMessage, "投票データを読み込めませんでした。");
+      });
+    }
+
+    function getRoundOptionsRef() {
+      return collection(db, "polls", pollId, "rounds", currentRoundId, "options");
+    }
+
+    function getRoundUserVotesRef() {
+      return collection(db, "polls", pollId, "rounds", currentRoundId, "userVotes");
+    }
+
+    function subscribeRoundData() {
+      if (unsubscribeOptions) unsubscribeOptions();
+
+      myVoteUnsubscribers.forEach(unsubscribe => unsubscribe());
+      myVoteUnsubscribers = [];
+
+      options = [];
+      myVotedOptionIds = new Set();
+
+      optionsLoaded = false;
+      myVotesLoaded = false;
+
+      renderOptions();
+      renderResults();
+      updateVoteButton();
+
+      watchOptions();
+    }
+
+    function watchOptions() {
+      if (!currentRoundId) return;
+
+      unsubscribeOptions = onSnapshot(getRoundOptionsRef(), snapshot => {
+        options = snapshot.docs.map(docSnap => {
+          const data = docSnap.data();
+
+          return {
+            id: docSnap.id,
+            name: data.name || "",
+            votes: Number(data.votes || 0),
+            createdBy: data.createdBy || "",
+            createdAtMs: data.createdAt ? data.createdAt.toMillis() : 0
+          };
+        });
+
+        options.sort((a, b) => a.createdAtMs - b.createdAtMs);
+
+        optionsLoaded = true;
+
+        watchMyVotesForCurrentOptions();
+
+        renderOptions();
+        renderResults();
+        updateVoteButton();
+        showAppIfReady();
+      }, error => {
+        console.error(error);
+        loadingScreen.classList.add("hidden");
+        appMain.classList.remove("hidden");
+        optionArea.innerHTML = `<div class="error">選択肢を読み込めませんでした。</div>`;
+      });
+    }
+
+    function watchMyVotesForCurrentOptions() {
+      myVoteUnsubscribers.forEach(unsubscribe => unsubscribe());
+      myVoteUnsubscribers = [];
+      myVotedOptionIds = new Set();
+
+      if (!currentUser || !currentRoundId || options.length === 0) {
+        myVotesLoaded = true;
+        showAppIfReady();
+        return;
+      }
+
+      let initializedCount = 0;
+
+      options.forEach(option => {
+        const voteDocId = makeVoteDocId(currentUser.uid, option.id);
+        const voteRef = doc(db, "polls", pollId, "rounds", currentRoundId, "userVotes", voteDocId);
+
+        const unsubscribe = onSnapshot(voteRef, snapshot => {
+          if (snapshot.exists()) {
+            myVotedOptionIds.add(option.id);
+          } else {
+            myVotedOptionIds.delete(option.id);
+          }
+
+          initializedCount++;
+
+          if (initializedCount >= options.length) {
+            myVotesLoaded = true;
+          }
+
+          renderOptions();
+          updateVoteButton();
+          showAppIfReady();
+        }, error => {
+          console.error(error);
+          loadingScreen.classList.add("hidden");
+          appMain.classList.remove("hidden");
+          optionArea.innerHTML = `<div class="error">投票情報を読み込めませんでした。</div>`;
+        });
+
+        myVoteUnsubscribers.push(unsubscribe);
+      });
+    }
+
+    async function addOption() {
+      clearMessage(addMessage);
+
+      if (!currentUser || !currentRoundId) {
+        showError(addMessage, "準備中です。");
+        return;
+      }
+
+      await resetIfNeeded();
+
+      const optionName = optionInput.value.trim();
+
+      if (!optionName) {
+        showError(addMessage, "選択肢を入力してください。");
+        return;
+      }
+
+      if (optionName.length > 40) {
+        showError(addMessage, "選択肢は40文字以内にしてください。");
+        return;
+      }
+
+      const duplicated = options.some(option => {
+        return option.name.toLowerCase() === optionName.toLowerCase();
+      });
+
+      if (duplicated) {
+        showError(addMessage, "同じ選択肢があります。");
+        return;
+      }
+
+      try {
+        addButton.disabled = true;
+        addButton.textContent = "追加中";
+
+        const newOptionRef = await addDoc(getRoundOptionsRef(), {
+          name: optionName,
+          votes: 0,
+          createdBy: currentUser.uid,
+          createdAt: serverTimestamp()
+        });
+
+        options.push({
+          id: newOptionRef.id,
+          name: optionName,
+          votes: 0,
+          createdBy: currentUser.uid,
+          createdAtMs: Date.now()
+        });
+
+        options.sort((a, b) => a.createdAtMs - b.createdAtMs);
+
+        renderOptions();
+        renderResults();
+        updateVoteButton();
+
+        await updateDoc(pollRef, {
+          updatedAt: serverTimestamp()
+        });
+
+        optionInput.value = "";
+        showSuccess(addMessage, "追加しました。");
+      } catch (error) {
+        console.error(error);
+        showError(addMessage, "追加できませんでした。Firestoreルールを確認してください。");
+      } finally {
+        addButton.disabled = false;
+        addButton.textContent = "追加";
+      }
+    }
+
+    async function deleteOwnOption(optionId) {
+      clearMessage(voteMessage);
+
+      if (!currentRoundId || !currentUser) {
+        showError(voteMessage, "準備中です。");
+        return;
+      }
+
+      const option = options.find(item => item.id === optionId);
+
+      if (!option) {
+        showError(voteMessage, "選択肢が見つかりません。");
+        return;
+      }
+
+      if (option.createdBy !== currentUser.uid) {
+        showError(voteMessage, "自分が作った選択肢だけ削除できます。");
+        return;
+      }
+
+      try {
+        const optionRef = doc(db, "polls", pollId, "rounds", currentRoundId, "options", optionId);
+
+        await deleteDoc(optionRef);
+
+        await updateDoc(pollRef, {
+          updatedAt: serverTimestamp()
+        });
+
+        showSuccess(voteMessage, "選択肢を削除しました。");
+      } catch (error) {
+        console.error(error);
+        showError(voteMessage, "削除できませんでした。");
+      }
+    }
+
+    async function submitVoteUpdate() {
+      clearMessage(voteMessage);
+
+      if (!currentUser || !currentRoundId) {
+        showError(voteMessage, "準備中です。");
+        return;
+      }
+
+      await resetIfNeeded();
+
+      if (options.length === 0) {
+        showError(voteMessage, "選択肢がありません。");
+        return;
+      }
+
+      const selectedInputs = Array.from(
+        document.querySelectorAll('input[name="voteOption"]:checked')
+      );
+
+      const selectedOptionIds = new Set(selectedInputs.map(input => input.value));
+      const currentOptionIds = new Set(options.map(option => option.id));
+
+      const toAdd = [];
+      const toRemove = [];
+
+      selectedOptionIds.forEach(optionId => {
+        if (!myVotedOptionIds.has(optionId) && currentOptionIds.has(optionId)) {
+          toAdd.push(optionId);
+        }
+      });
+
+      myVotedOptionIds.forEach(optionId => {
+        if (!selectedOptionIds.has(optionId) && currentOptionIds.has(optionId)) {
+          toRemove.push(optionId);
+        }
+      });
+
+      if (toAdd.length === 0 && toRemove.length === 0) {
+        showError(voteMessage, "変更はありません。");
+        return;
+      }
+
+      try {
+        voteButton.disabled = true;
+        voteButton.textContent = "更新中";
+
+        let changedCount = 0;
+
+        for (const optionId of toAdd) {
+          const option = options.find(item => item.id === optionId);
+          if (!option) continue;
+
+          const changed = await addVote(option);
+          if (changed) changedCount++;
+        }
+
+        for (const optionId of toRemove) {
+          const option = options.find(item => item.id === optionId);
+          if (!option) continue;
+
+          const changed = await removeVote(option);
+          if (changed) changedCount++;
+        }
+
+        if (changedCount > 0) {
+          showSuccess(voteMessage, "投票を更新しました。");
+        } else {
+          showError(voteMessage, "更新できる内容がありませんでした。");
+        }
+      } catch (error) {
+        console.error(error);
+
+        if (error.message === "EXPIRED") {
+          await resetAllAndRestartTimer(false);
+          showError(voteMessage, "リセットされました。もう一度操作してください。");
+        } else {
+          showError(voteMessage, "投票を更新できませんでした。");
+        }
+      } finally {
+        updateVoteButton();
+      }
+    }
+
+    async function addVote(option) {
+      const voteDocId = makeVoteDocId(currentUser.uid, option.id);
+      const userVoteRef = doc(db, "polls", pollId, "rounds", currentRoundId, "userVotes", voteDocId);
+      const optionRef = doc(db, "polls", pollId, "rounds", currentRoundId, "options", option.id);
+
+      return await runTransaction(db, async transaction => {
+        const pollSnap = await transaction.get(pollRef);
+        const userVoteSnap = await transaction.get(userVoteRef);
+        const optionSnap = await transaction.get(optionRef);
+
+        if (!pollSnap.exists()) throw new Error("POLL_NOT_FOUND");
+
+        const data = pollSnap.data();
+
+        if (data.resetAt && data.resetAt.toMillis() <= Date.now()) {
+          throw new Error("EXPIRED");
+        }
+
+        if (userVoteSnap.exists()) return false;
+        if (!optionSnap.exists()) return false;
+
+        const pollUpdates = {
+          updatedAt: serverTimestamp()
+        };
+
+        if (!data.firstVotedAt || !data.resetAt) {
+          const now = Date.now();
+          pollUpdates.firstVotedAt = Timestamp.fromMillis(now);
+          pollUpdates.resetAt = Timestamp.fromMillis(now + TWO_DAYS_MS);
+        }
+
+        transaction.set(userVoteRef, {
+          userId: currentUser.uid,
+          optionId: option.id,
+          optionName: option.name,
+          createdAt: serverTimestamp()
+        });
+
+        transaction.update(optionRef, {
+          votes: increment(1)
+        });
+
+        transaction.update(pollRef, pollUpdates);
+
+        return true;
+      });
+    }
+
+    async function removeVote(option) {
+      const voteDocId = makeVoteDocId(currentUser.uid, option.id);
+      const userVoteRef = doc(db, "polls", pollId, "rounds", currentRoundId, "userVotes", voteDocId);
+      const optionRef = doc(db, "polls", pollId, "rounds", currentRoundId, "options", option.id);
+
+      return await runTransaction(db, async transaction => {
+        const pollSnap = await transaction.get(pollRef);
+        const userVoteSnap = await transaction.get(userVoteRef);
+        const optionSnap = await transaction.get(optionRef);
+
+        if (!pollSnap.exists()) throw new Error("POLL_NOT_FOUND");
+
+        const data = pollSnap.data();
+
+        if (data.resetAt && data.resetAt.toMillis() <= Date.now()) {
+          throw new Error("EXPIRED");
+        }
+
+        if (!userVoteSnap.exists()) return false;
+        if (!optionSnap.exists()) return false;
+
+        const currentVotes = Number(optionSnap.data().votes || 0);
+
+        transaction.delete(userVoteRef);
+
+        transaction.update(optionRef, {
+          votes: increment(currentVotes > 0 ? -1 : 0)
+        });
+
+        transaction.update(pollRef, {
+          updatedAt: serverTimestamp()
+        });
+
+        return true;
+      });
+    }
+
+    function renderOptions() {
+      if (options.length === 0) {
+        optionArea.innerHTML = `<div class="empty">選択肢はまだありません。</div>`;
+        return;
+      }
+
+      let html = `<div class="option-list">`;
+
+      options.forEach(option => {
+        const checked = myVotedOptionIds.has(option.id) ? "checked" : "";
+        const checkedClass = myVotedOptionIds.has(option.id) ? "checked" : "";
+        const canDelete = currentUser && option.createdBy === currentUser.uid;
+
+        html += `
+          <div class="option-row">
+            <label class="option ${checkedClass}">
+              <input
+                type="checkbox"
+                name="voteOption"
+                value="${escapeHtml(option.id)}"
+                ${checked}
+              />
+              <span>${escapeHtml(option.name)}</span>
+            </label>
+
+            ${
+              canDelete
+                ? `<button class="button-delete" data-delete-option="${escapeHtml(option.id)}">削除</button>`
+                : ``
+            }
+          </div>
+        `;
+      });
+
+      html += `</div>`;
+      optionArea.innerHTML = html;
+
+      document.querySelectorAll("[data-delete-option]").forEach(button => {
+        button.addEventListener("click", async event => {
+          const optionId = event.currentTarget.getAttribute("data-delete-option");
+          await deleteOwnOption(optionId);
+        });
+      });
+    }
+
+    function renderResults() {
+      if (options.length === 0) {
+        resultArea.innerHTML = `<div class="empty">投票結果はまだありません。</div>`;
+        return;
+      }
+
+      const totalVotes = options.reduce((sum, option) => {
+        return sum + Number(option.votes || 0);
+      }, 0);
+
+      let html = `<div class="total">合計 ${totalVotes} 票</div>`;
+
+      options.forEach(option => {
+        const count = Number(option.votes || 0);
+        const percent = totalVotes === 0 ? 0 : Math.round((count / totalVotes) * 100);
+
+        html += `
+          <div class="result-item">
+            <div class="result-head">
+              <span class="result-name">${escapeHtml(option.name)}</span>
+              <span>${count}票 / ${percent}%</span>
+            </div>
+            <div class="bar-bg">
+              <div class="bar" style="width:${percent}%">${percent}%</div>
+            </div>
+          </div>
+        `;
+      });
+
+      resultArea.innerHTML = html;
+    }
+
+    function updateVoteButton() {
+      if (options.length === 0) {
+        voteButton.disabled = true;
+        voteButton.textContent = "選択肢がありません";
+        return;
+      }
+
+      voteButton.disabled = false;
+      voteButton.textContent = "投票を更新する";
+    }
+
+    function isExpired() {
+      if (!pollData || !pollData.resetAt) return false;
+      return pollData.resetAt.toMillis() <= Date.now();
+    }
+
+    async function resetIfNeeded() {
+      if (isExpired()) {
+        await resetAllAndRestartTimer(false);
+      }
+    }
+
+    async function deleteCurrentRoundDocuments() {
+      if (!currentRoundId) return;
+
+      const optionsSnapshot = await getDocs(getRoundOptionsRef());
+      const votesSnapshot = await getDocs(getRoundUserVotesRef());
+
+      let batch = writeBatch(db);
+      let count = 0;
+
+      async function commitIfNeeded() {
+        if (count >= 400) {
+          await batch.commit();
+          batch = writeBatch(db);
+          count = 0;
+        }
+      }
+
+      for (const docSnap of optionsSnapshot.docs) {
+        batch.delete(docSnap.ref);
+        count++;
+        await commitIfNeeded();
+      }
+
+      for (const docSnap of votesSnapshot.docs) {
+        batch.delete(docSnap.ref);
+        count++;
+        await commitIfNeeded();
+      }
+
+      if (count > 0) {
+        await batch.commit();
+      }
+    }
+
+    async function resetAllAndRestartTimer(showCompleteMessage) {
+      if (!currentUser || resetting) return;
+
+      resetting = true;
+
+      try {
+        await deleteCurrentRoundDocuments();
+
+        const newRoundId = createRoundId();
+
+        await runTransaction(db, async transaction => {
+          const pollSnap = await transaction.get(pollRef);
+
+          if (!pollSnap.exists()) {
+            transaction.set(pollRef, {
+              title: "投票",
+              currentRoundId: newRoundId,
+              firstVotedAt: null,
+              resetAt: null,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
+            return;
+          }
+
+          transaction.update(pollRef, {
+            currentRoundId: newRoundId,
+            firstVotedAt: null,
+            resetAt: null,
+            updatedAt: serverTimestamp()
+          });
+        });
+
+        currentRoundId = newRoundId;
+        options = [];
+        myVotedOptionIds = new Set();
+
+        renderOptions();
+        renderResults();
+        updateVoteButton();
+
+        clearMessage(voteMessage);
+        clearMessage(addMessage);
+
+        if (showCompleteMessage) {
+          showSuccess(resetMessage, "すべての回答をリセットしました。");
+        }
+      } catch (error) {
+        console.error(error);
+        showError(resetMessage, "リセットできませんでした。");
+      } finally {
+        resetting = false;
+      }
+    }
+
+    function prepareManualReset() {
+      clearMessage(resetMessage);
+
+      resetButton.classList.add("hidden");
+      confirmResetButton.classList.remove("hidden");
+
+      showError(resetMessage, "本当に削除する場合は、下の赤いボタンを押してください。");
+
+      setTimeout(() => {
+        confirmResetButton.classList.add("hidden");
+        resetButton.classList.remove("hidden");
+        clearMessage(resetMessage);
+      }, 10000);
+    }
+
+    async function confirmManualReset() {
+      clearMessage(resetMessage);
+
+      confirmResetButton.disabled = true;
+      confirmResetButton.textContent = "削除中";
+
+      await resetAllAndRestartTimer(true);
+
+      confirmResetButton.disabled = false;
+      confirmResetButton.textContent = "本当に削除しますか";
+
+      confirmResetButton.classList.add("hidden");
+      resetButton.classList.remove("hidden");
+    }
+
+    function makeVoteDocId(uid, optionId) {
+      return `${uid}_${optionId}`;
+    }
+
+    function createRoundId() {
+      return "round_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+    }
+
+    function showSuccess(element, message) {
+      element.innerHTML = `<div class="message">${escapeHtml(message)}</div>`;
+    }
+
+    function showError(element, message) {
+      element.innerHTML = `<div class="error">${escapeHtml(message)}</div>`;
+    }
+
+    function clearMessage(element) {
+      element.innerHTML = "";
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    addButton.addEventListener("click", addOption);
+    voteButton.addEventListener("click", submitVoteUpdate);
+    resetButton.addEventListener("click", prepareManualReset);
+    confirmResetButton.addEventListener("click", confirmManualReset);
+
+    optionInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        addOption();
+      }
+    });
+
+    start();
+  </script>
+</body>
+</html>
