@@ -5,6 +5,8 @@
   <title>投票</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://firestore.googleapis.com" />
   <style>
     * {
       box-sizing: border-box;
@@ -349,6 +351,20 @@
         width: 100%;
       }
     }
+  
+    /* 表示改善 */
+    .loading-screen { position: sticky; inset: auto; top: 0; z-index: 10; padding: 8px 12px; background: transparent; }
+    .loading-box { max-width: 430px; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; padding: 12px 16px; text-align: left; }
+    .spinner { grid-row: span 2; margin: 0; width: 26px; height: 26px; }
+    .loading-title { font-size: 15px; margin: 0; }
+    .loading-text { font-size: 12px; }
+    #retryButton { grid-column: 1 / -1; margin-top: 10px; }
+    .app { background: transparent; }
+    .header { background: #06c755; color: #fff; border-radius: 18px; padding: 18px 12px; margin-bottom: 12px; }
+    .header .description { color: #06351a; }
+    .card { border: none; }
+    .button-green { color: #06351a; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #111827; outline-offset: 2px; }
   </style>
 </head>
 
@@ -360,10 +376,11 @@
       <div class="loading-text">
         投票結果を正常に表示できるまでお待ちください。
       </div>
+      <button id="retryButton" class="button-dark hidden">再読み込み</button>
     </div>
   </div>
 
-  <main id="appMain" class="app hidden">
+  <main id="appMain" class="app">
     <header class="header">
       <h1 class="title">投票</h1>
       <p class="description">
@@ -422,7 +439,21 @@
     </p>
   </main>
 
-  <script type="module">
+  
+  <script>
+    document.getElementById("retryButton").onclick = function () { location.reload(); };
+    window.loadTimer = setTimeout(showRetry, 12000);
+    function showRetry() {
+      var screen = document.getElementById("loadingScreen");
+      screen.classList.remove("hidden");
+      screen.querySelector(".spinner").classList.add("hidden");
+      screen.querySelector(".loading-title").textContent = "読み込みに時間がかかっています";
+      screen.querySelector(".loading-text").textContent = "通信環境を確認して再読み込みするか、SafariやChromeで開いてください。";
+      document.getElementById("retryButton").classList.remove("hidden");
+    }
+  </script>
+
+<script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
     import {
@@ -501,6 +532,7 @@
 
     function showAppIfReady() {
       if (pollLoaded && optionsLoaded && myVotesLoaded) {
+        clearTimeout(window.loadTimer);
         loadingScreen.classList.add("hidden");
         appMain.classList.remove("hidden");
       }
@@ -511,8 +543,7 @@
         await signInAnonymously(auth);
       } catch (error) {
         console.error(error);
-        loadingScreen.classList.add("hidden");
-        appMain.classList.remove("hidden");
+        showRetry();
         showError(addMessage, "Firebaseの匿名ログイン設定を確認してください。");
       }
     }
@@ -522,7 +553,13 @@
 
       currentUser = user;
 
-      await initializeOrOpenPoll();
+      try {
+        await initializeOrOpenPoll();
+      } catch (error) {
+        console.error(error);
+        showRetry();
+        showError(addMessage, "投票データを読み込めませんでした。");
+      }
       watchPoll();
 
       if (resetCheckTimer) {
@@ -583,8 +620,7 @@
         }
       }, error => {
         console.error(error);
-        loadingScreen.classList.add("hidden");
-        appMain.classList.remove("hidden");
+        showRetry();
         showError(addMessage, "投票データを読み込めませんでした。");
       });
     }
@@ -644,8 +680,7 @@
         showAppIfReady();
       }, error => {
         console.error(error);
-        loadingScreen.classList.add("hidden");
-        appMain.classList.remove("hidden");
+        showRetry();
         optionArea.innerHTML = `<div class="error">選択肢を読み込めませんでした。</div>`;
       });
     }
@@ -685,9 +720,8 @@
           showAppIfReady();
         }, error => {
           console.error(error);
-          loadingScreen.classList.add("hidden");
-          appMain.classList.remove("hidden");
-          optionArea.innerHTML = `<div class="error">投票情報を読み込めませんでした。</div>`;
+          showRetry();
+        optionArea.innerHTML = `<div class="error">投票情報を読み込めませんでした。</div>`;
         });
 
         myVoteUnsubscribers.push(unsubscribe);
@@ -1110,7 +1144,8 @@
       try {
         await deleteCurrentRoundDocuments();
 
-        const newRoundId = createRoundId();
+        const oldRoundId = currentRoundId || (pollData && pollData.currentRoundId);
+        let newRoundId = createRoundId();
 
         await runTransaction(db, async transaction => {
           const pollSnap = await transaction.get(pollRef);
@@ -1127,6 +1162,12 @@
             return;
           }
 
+          const latestRoundId = pollSnap.data().currentRoundId;
+          if (oldRoundId && latestRoundId !== oldRoundId) {
+            newRoundId = latestRoundId;
+            return;
+          }
+
           transaction.update(pollRef, {
             currentRoundId: newRoundId,
             firstVotedAt: null,
@@ -1136,12 +1177,7 @@
         });
 
         currentRoundId = newRoundId;
-        options = [];
-        myVotedOptionIds = new Set();
-
-        renderOptions();
-        renderResults();
-        updateVoteButton();
+        subscribeRoundData();
 
         clearMessage(voteMessage);
         clearMessage(addMessage);
